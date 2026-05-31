@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="割り勘精算">
+<meta name="theme-color" content="#1D9E75">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>割り勘精算</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --accent:#1D9E75;--accent-bg:#E1F5EE;--accent-dark:#085041;
+  --bg:#F2F2F7;--card:#fff;--text:#1C1C1E;--sub:#6C6C70;--border:#E5E5EA;
+  --danger:#FF3B30;--warn:#FF9500;--safe:#34C759;
+  --safe-bg:#E8F8EC;--danger-bg:#FFF0EF;--warn-bg:#FFF5E6;
+  --safe-text:#1A7A35;--danger-text:#C0392B;--warn-text:#7A4A00;
+  --radius:12px;--radius-sm:8px;
+  --safe-top:env(safe-area-inset-top,44px);
+  --safe-bottom:env(safe-area-inset-bottom,20px);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#1C1C1E;--card:#2C2C2E;--text:#FFFFFF;--sub:#8E8E93;--border:#3A3A3C;
+    --accent-bg:#0F3D2E;--accent:#5AC8A0;--accent-dark:#9FE1CB;
+    --safe-bg:#1A3D24;--danger-bg:#3D1A1A;--warn-bg:#3D2A00;
+    --safe-text:#5AC8A0;--danger-text:#FF6B6B;--warn-text:#FFB347;
+  }
+}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif}
+body{background:var(--bg);color:var(--text)}
+
+/* Layout */
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.header{
+  background:var(--card);
+  padding:calc(var(--safe-top) + 8px) 16px 0;
+  border-bottom:0.5px solid var(--border);
+  position:relative;z-index:10;
+}
+.header-title{font-size:17px;font-weight:600;text-align:center;padding-bottom:10px}
+.tabs{display:flex;border-top:0.5px solid var(--border);margin-top:4px}
+.tab{flex:1;padding:10px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border:none;background:none;color:var(--sub);font-size:10px;font-weight:500;position:relative}
+.tab svg{width:22px;height:22px;stroke-width:1.8}
+.tab.active{color:var(--accent)}
+.tab.active::after{content:'';position:absolute;bottom:0;left:20%;right:20%;height:2px;background:var(--accent);border-radius:2px}
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 0 calc(var(--safe-bottom) + 8px)}
+
+/* Sections */
+.section{padding:20px 16px 4px}
+.section-label{font-size:13px;font-weight:500;color:var(--sub);text-transform:none;letter-spacing:0;margin-bottom:8px;padding-left:4px}
+.group{background:var(--card);border-radius:var(--radius);overflow:hidden;margin-bottom:16px;border:0.5px solid var(--border)}
+
+/* Rows */
+.row{display:flex;align-items:center;padding:13px 16px;gap:12px;min-height:50px}
+.row+.row{border-top:0.5px solid var(--border)}
+.row-label{font-size:16px;color:var(--text);flex:1}
+.row-sub{font-size:13px;color:var(--sub)}
+.row-value{font-size:16px;color:var(--sub);text-align:right}
+
+/* Inputs */
+input[type=number],input[type=text]{
+  background:transparent;border:none;outline:none;font-size:16px;
+  color:var(--text);text-align:right;width:120px;font-family:inherit;
+  -webkit-appearance:none;
+}
+input[type=number]::-webkit-inner-spin-button{display:none}
+select{
+  background:transparent;border:none;outline:none;font-size:15px;
+  color:var(--accent);font-weight:500;text-align:right;font-family:inherit;
+  cursor:pointer;-webkit-appearance:none;padding-right:0;
+}
+.select-wrap{position:relative;display:flex;align-items:center;gap:4px}
+.select-wrap::after{content:'›';color:var(--sub);font-size:18px;transform:rotate(90deg);display:inline-block;margin-top:-2px}
+
+/* Amount input big */
+.amount-row{padding:16px;display:flex;align-items:center;gap:8px}
+.amount-prefix{font-size:28px;font-weight:300;color:var(--sub)}
+.amount-input{background:transparent;border:none;outline:none;font-size:34px;font-weight:600;color:var(--text);font-family:inherit;-webkit-appearance:none;flex:1;min-width:0}
+.amount-input::-webkit-inner-spin-button{display:none}
+.amount-input::placeholder{color:var(--border)}
+
+/* Members */
+.member-item{display:flex;align-items:center;padding:12px 16px;gap:12px}
+.member-item+.member-item{border-top:0.5px solid var(--border)}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0}
+.member-info{flex:1;min-width:0}
+.member-name{font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.member-amount{font-size:13px;color:var(--sub);margin-top:1px}
+.ratio-picker{display:flex;align-items:center;gap:6px}
+.ratio-btn{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--border);background:var(--bg);color:var(--text);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:300}
+.ratio-btn:active{transform:scale(.9)}
+.ratio-val{min-width:32px;text-align:center;font-size:14px;font-weight:600;color:var(--accent)}
+
+/* Add member */
+.add-row{display:flex;align-items:center;padding:12px 16px;gap:10px}
+.add-input{flex:1;background:transparent;border:none;outline:none;font-size:16px;color:var(--text);font-family:inherit}
+.add-input::placeholder{color:var(--sub)}
+.add-btn{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;border:none;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.add-btn:active{transform:scale(.9);opacity:.8}
+
+/* Result */
+.result-item{display:flex;align-items:center;padding:14px 16px;gap:12px}
+.result-item+.result-item{border-top:0.5px solid var(--border)}
+.result-main{flex:1;min-width:0}
+.result-name{font-size:16px;font-weight:500}
+.result-ratio-text{font-size:12px;color:var(--sub);margin-top:1px}
+.result-amount{font-size:20px;font-weight:700;color:var(--text);text-align:right}
+.paid-toggle{width:30px;height:30px;border-radius:50%;border:2px solid var(--border);background:none;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.paid-toggle.paid{background:var(--safe);border-color:var(--safe)}
+.paid-toggle svg{width:16px;height:16px;stroke:#fff;stroke-width:3;display:none}
+.paid-toggle.paid svg{display:block}
+.status-pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;margin-top:3px}
+.paid-pill{background:var(--safe-bg);color:var(--safe-text)}
+.unpaid-pill{background:var(--danger-bg);color:var(--danger-text)}
+
+/* Summary bar */
+.summary-bar{background:var(--card);border-radius:var(--radius);margin:16px;padding:14px 16px;border:0.5px solid var(--border);display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
+.summary-val{font-size:20px;font-weight:700}
+.summary-label{font-size:11px;color:var(--sub);margin-top:2px}
+.progress-wrap{margin:0 16px 16px;background:var(--border);border-radius:4px;height:6px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:4px;transition:width .4s}
+
+/* Buttons */
+.btn-row{display:flex;gap:10px;padding:0 16px 8px}
+.btn-full{flex:1;height:50px;border-radius:var(--radius);border:none;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-full:active{transform:scale(.97);opacity:.85}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-ghost{background:var(--card);color:var(--text);border:0.5px solid var(--border)}
+
+/* History */
+.hist-card{background:var(--card);border-radius:var(--radius);margin:0 16px 12px;border:0.5px solid var(--border);overflow:hidden}
+.hist-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:0.5px solid var(--border)}
+.hist-date{font-size:13px;color:var(--sub)}
+.hist-total{font-size:18px;font-weight:700}
+.hist-row{display:flex;justify-content:space-between;padding:9px 16px;font-size:14px;border-bottom:0.5px solid var(--border)}
+.hist-row:last-child{border-bottom:none}
+.hist-del{padding:10px 16px;text-align:center;font-size:14px;color:var(--danger);cursor:pointer;border-top:0.5px solid var(--border)}
+
+/* Empty */
+.empty{text-align:center;padding:48px 24px;color:var(--sub)}
+.empty-icon{font-size:48px;margin-bottom:12px}
+.empty-text{font-size:15px}
+
+/* Toast */
+.toast{position:fixed;bottom:calc(var(--safe-bottom) + 80px);left:50%;transform:translateX(-50%) translateY(10px);background:#1C1C1E;color:#fff;padding:10px 20px;border-radius:20px;font-size:14px;font-weight:500;z-index:999;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-title" id="header-title">飲み会割り勘</div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('setup')" id="tab-btn-setup">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 4v16m-4-4l4 4 4-4M4 12h16"/><circle cx="12" cy="8" r="4"/><path d="M4 20h16"/></svg>
+        設定
+      </button>
+      <button class="tab" onclick="showTab('result')" id="tab-btn-result">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="11" x2="15" y2="11"/><line x1="9" y1="15" x2="12" y2="15"/></svg>
+        精算
+      </button>
+      <button class="tab" onclick="showTab('history')" id="tab-btn-history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        履歴
+      </button>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const RATIOS=[0,0.5,0.7,1,1.5,2,3];
+const COLORS=['#1D9E75','#378ADD','#D85A30','#D4537E','#7F77DD','#BA7517','#34C759','#FF9500'];
+let members=[];
+let paid={};
+let currentTab='setup';
+let totalAmount=0;
+let roundType='floor100';
+let surplusType='host';
+let nextId=1;
+
+function initials(n){return n.slice(0,2)}
+function color(i){return COLORS[i%COLORS.length]}
+
+function applyRound(v){
+  if(roundType==='floor100')return Math.floor(v/100)*100;
+  if(roundType==='floor10')return Math.floor(v/10)*10;
+  if(roundType==='floor1')return Math.floor(v);
+  if(roundType==='ceil100')return Math.ceil(v/100)*100;
+  if(roundType==='round100')return Math.round(v/100)*100;
+  return Math.floor(v);
+}
+
+function calcAmounts(){
+  if(!members.length||!totalAmount)return members.map(m=>({...m,amount:0}));
+  const totalR=members.reduce((s,m)=>s+m.ratio,0);
+  if(totalR===0)return members.map(m=>({...m,amount:0}));
+  const res=members.map(m=>({...m,amount:applyRound((m.ratio/totalR)*totalAmount)}));
+  const diff=totalAmount-res.reduce((s,r)=>s+r.amount,0);
+  if(diff!==0){
+    if(surplusType==='first'){res[0].amount+=diff;}
+    else if(surplusType==='host'){
+      const hi=res.reduce((mi,r,i)=>r.ratio>res[mi].ratio?i:mi,0);
+      res[hi].amount+=diff;
+    }
+  }
+  return res;
+}
+
+function showTab(t){
+  currentTab=t;
+  ['setup','result','history'].forEach(id=>{
+    document.getElementById('tab-btn-'+id).classList.toggle('active',id===t);
+  });
+  const titles={setup:'飲み会割り勘',result:'精算表',history:'過去の飲み会'};
+  document.getElementById('header-title').textContent=titles[t];
+  render();
+}
+
+function render(){
+  if(currentTab==='setup')renderSetup();
+  else if(currentTab==='result')renderResult();
+  else renderHistory();
+}
+
+function renderSetup(){
+  const c=document.getElementById('content');
+  c.innerHTML=`
+  <div class="section">
+    <div class="section-label">合計金額</div>
+    <div class="group">
+      <div class="amount-row">
+        <span class="amount-prefix">¥</span>
+        <input class="amount-input" type="number" id="amt" placeholder="0" value="${totalAmount||''}" inputmode="numeric" oninput="totalAmount=parseInt(this.value)||0">
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">端数処理</div>
+    <div class="group">
+      <div class="row">
+        <span class="row-label">単位</span>
+        <div class="select-wrap">
+          <select onchange="roundType=this.value">
+            <option value="floor100" ${roundType==='floor100'?'selected':''}>100円切り下げ</option>
+            <option value="floor10" ${roundType==='floor10'?'selected':''}>10円切り下げ</option>
+            <option value="floor1" ${roundType==='floor1'?'selected':''}>1円（端数なし）</option>
+            <option value="ceil100" ${roundType==='ceil100'?'selected':''}>100円切り上げ</option>
+            <option value="round100" ${roundType==='round100'?'selected':''}>100円四捨五入</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <span class="row-label">端数の行き先</span>
+        <div class="select-wrap">
+          <select onchange="surplusType=this.value">
+            <option value="host" ${surplusType==='host'?'selected':''}>幹事が負担</option>
+            <option value="first" ${surplusType==='first'?'selected':''}>最初の人に加算</option>
+            <option value="drop" ${surplusType==='drop'?'selected':''}>切り捨て</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">参加者と按分率（×1が標準）</div>
+    <div class="group">
+      ${members.map((m,i)=>`
+      <div class="member-item">
+        <div class="avatar" style="background:${color(i)}22;color:${color(i)}">${initials(m.name)}</div>
+        <div class="member-info">
+          <div class="member-name">${m.name}</div>
+          <div class="member-amount">${m.ratio===0?'無料':'按分率 ×'+m.ratio}</div>
+        </div>
+        <div class="ratio-picker">
+          <button class="ratio-btn" onclick="changeRatio(${m.id},-1)">−</button>
+          <span class="ratio-val">${m.ratio===0?'無料':'×'+m.ratio}</span>
+          <button class="ratio-btn" onclick="changeRatio(${m.id},1)">+</button>
+        </div>
+        <button onclick="removeMember(${m.id})" style="border:none;background:none;color:var(--sub);font-size:22px;cursor:pointer;padding:0 0 0 8px;line-height:1">×</button>
+      </div>`).join('')}
+      <div class="add-row">
+        <input class="add-input" type="text" id="new-name" placeholder="名前を追加…" onkeydown="if(event.key==='Enter')addMember()">
+        <button class="add-btn" onclick="addMember()">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-full btn-accent" onclick="showTab('result')">精算へ →</button>
+  </div>`;
+}
+
+function changeRatio(id,dir){
+  const m=members.find(m=>m.id===id);
+  if(!m)return;
+  let idx=RATIOS.indexOf(m.ratio);
+  if(idx===-1)idx=3;
+  idx=Math.max(0,Math.min(RATIOS.length-1,idx+dir));
+  m.ratio=RATIOS[idx];
+  renderSetup();
+}
+
+function addMember(){
+  const inp=document.getElementById('new-name');
+  const name=(inp?.value||'').trim();
+  if(!name)return;
+  members.push({id:nextId++,name,ratio:1});
+  paid[members[members.length-1].id]='unpaid';
+  inp.value='';
+  renderSetup();
+}
+
+function removeMember(id){
+  members=members.filter(m=>m.id!==id);
+  delete paid[id];
+  renderSetup();
+}
+
+function renderResult(){
+  const c=document.getElementById('content');
+  const results=calcAmounts();
+  if(!results.length||!totalAmount){
+    c.innerHTML=`<div class="empty"><div class="empty-icon">🍻</div><div class="empty-text">設定タブで金額と参加者を<br>入力してください</div></div>`;
+    return;
+  }
+  const paidCount=results.filter(r=>paid[r.id]==='paid').length;
+  const paidSum=results.filter(r=>paid[r.id]==='paid').reduce((s,r)=>s+r.amount,0);
+  const pct=Math.round((paidCount/results.length)*100);
+
+  c.innerHTML=`
+  <div class="summary-bar">
+    <div><div class="summary-val">¥${totalAmount.toLocaleString()}</div><div class="summary-label">合計</div></div>
+    <div><div class="summary-val">${results.length}人</div><div class="summary-label">参加者</div></div>
+    <div><div class="summary-val">${paidCount}/${results.length}</div><div class="summary-label">支払済</div></div>
+  </div>
+  <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div>
+
+  <div style="margin:0 16px 16px">
+    <div class="group">
+      ${results.map((r,i)=>{
+        const isPaid=paid[r.id]==='paid';
+        return`<div class="result-item">
+          <div class="avatar" style="background:${color(i)}22;color:${color(i)}">${initials(r.name)}</div>
+          <div class="result-main">
+            <div class="result-name">${r.name}</div>
+            <div class="result-ratio-text">按分率 ${r.ratio===0?'無料':'×'+r.ratio}</div>
+            <span class="status-pill ${isPaid?'paid-pill':'unpaid-pill'}">${isPaid?'✓ 支払済':'未払い'}</span>
+          </div>
+          <div style="text-align:right;margin-right:8px">
+            <div class="result-amount">¥${r.amount.toLocaleString()}</div>
+          </div>
+          <button class="paid-toggle ${isPaid?'paid':''}" onclick="togglePaid(${r.id})" aria-label="支払い済みにする">
+            <svg viewBox="0 0 24 24" fill="none"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-full btn-ghost" onclick="resetPaid()">リセット</button>
+    <button class="btn-full btn-accent" onclick="saveHistory()">履歴に保存</button>
+  </div>`;
+}
+
+function togglePaid(id){
+  paid[id]=paid[id]==='paid'?'unpaid':'paid';
+  renderResult();
+}
+
+function resetPaid(){
+  members.forEach(m=>paid[m.id]='unpaid');
+  renderResult();
+}
+
+function saveHistory(){
+  const results=calcAmounts();
+  if(!results.length||!totalAmount){showToast('設定を完了してください');return;}
+  const now=new Date();
+  const label=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const hist=JSON.parse(localStorage.getItem('warikan_hist')||'[]');
+  hist.unshift({date:label,total:totalAmount,members:results.map(r=>({name:r.name,ratio:r.ratio,amount:r.amount}))});
+  localStorage.setItem('warikan_hist',JSON.stringify(hist.slice(0,30)));
+  showToast('✓ 履歴に保存しました');
+}
+
+function renderHistory(){
+  const c=document.getElementById('content');
+  const hist=JSON.parse(localStorage.getItem('warikan_hist')||'[]');
+  if(!hist.length){
+    c.innerHTML=`<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">まだ履歴がありません<br>精算後に保存してください</div></div>`;
+    return;
+  }
+  c.innerHTML=`<div style="height:16px"></div>`+hist.map((h,hi)=>`
+    <div class="hist-card">
+      <div class="hist-header">
+        <span class="hist-date">${h.date}</span>
+        <span class="hist-total">¥${h.total.toLocaleString()}</span>
+      </div>
+      ${h.members.map(m=>`<div class="hist-row"><span>${m.name}${m.ratio!==1?` <span style="color:var(--sub);font-size:12px">×${m.ratio}</span>`:''}</span><span style="font-weight:600">¥${m.amount.toLocaleString()}</span></div>`).join('')}
+      <div class="hist-del" onclick="deleteHistory(${hi})">削除</div>
+    </div>`).join('');
+}
+
+function deleteHistory(idx){
+  if(!confirm('この履歴を削除しますか？'))return;
+  const hist=JSON.parse(localStorage.getItem('warikan_hist')||'[]');
+  hist.splice(idx,1);
+  localStorage.setItem('warikan_hist',JSON.stringify(hist));
+  renderHistory();
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+}
+
+members=[{id:nextId++,name:'田中（部長）',ratio:2},{id:nextId++,name:'佐藤（課長）',ratio:1.5},{id:nextId++,name:'山田',ratio:1},{id:nextId++,name:'鈴木',ratio:1},{id:nextId++,name:'新入社員',ratio:0.5}];
+members.forEach(m=>paid[m.id]='unpaid');
+totalAmount=36000;
+renderSetup();
+</script>
+</body>
+</html>
